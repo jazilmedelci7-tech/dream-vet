@@ -24,7 +24,7 @@ export interface Service {
   title: string
   text: string
   points: string[]
-  icon: 'consultation' | 'vaccin' | 'chirurgie' | 'radio' | 'echo' | 'imagerie' | 'dents' | 'identification' | 'dossier' | 'gardiennage' | 'hospitalisation' | 'bienetre'
+  icon: 'consultation' | 'vaccin' | 'chirurgie' | 'radio' | 'echo' | 'imagerie' | 'dents' | 'identification' | 'dossier' | 'gardiennage' | 'toilettage' | 'hospitalisation' | 'bienetre'
   /** Photo facultative (dossier public/services du client). Sans photo : une illustration est affichée. */
   image?: string
 }
