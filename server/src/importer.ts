@@ -99,3 +99,51 @@ export async function importerFiches(req: Request, res: Response): Promise<void>
   }
   res.json({ crees, completes, inchangees, visitesAjoutees })
 }
+
+const nettoyage = z.object({ avant: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date invalide'), confirmer: z.boolean().default(false) })
+
+/**
+ * Supprime les fiches des clients qui ne sont pas revenus depuis une date (aucune visite, aucun rappel à venir après cette date).
+ * Sécurités : on garde les fiches avec radios, avec une dette, marquées « agressif », avec des produits de la pharmacie,
+ * ou sans aucune visite datée (fiches créées à la main). Sans « confirmer », on compte seulement.
+ */
+export async function nettoyerAnciennes(req: Request, res: Response): Promise<void> {
+  const p = nettoyage.safeParse(req.body)
+  if (!p.success) {
+    res.status(400).json({ error: p.error.issues[0]?.message ?? 'Demande invalide' })
+    return
+  }
+  const limite = new Date(Date.now() - 180 * 86400000).toISOString().slice(0, 10)
+  if (p.data.avant > limite) {
+    res.status(400).json({ error: 'Par sécurité, on ne supprime que les clients absents depuis plus de 6 mois.' })
+    return
+  }
+  const fiches = (await Fiche.find()
+    .select('nom prenom animal dus paye agressif images.id visites.date visites.rappel visites.rappels visites.produits.produitId')
+    .lean()) as unknown as {
+    _id: unknown; nom: string; prenom: string; animal: string; dus: string; paye: string; agressif: boolean; images?: unknown[]
+    visites: { date: string; rappel?: string; rappels?: { date: string }[]; produits?: unknown[] }[]
+  }[]
+  const dernier = new Map<string, string>()
+  for (const f of fiches) {
+    const k = norm(`${f.nom} ${f.prenom}`)
+    let d = dernier.get(k) ?? ''
+    for (const v of f.visites) {
+      if (v.date > d) d = v.date
+      if ((v.rappel ?? '') > d) d = v.rappel ?? ''
+      for (const r of v.rappels ?? []) if (r.date > d) d = r.date
+    }
+    dernier.set(k, d)
+  }
+  const nombre = (s: string) => parseFloat(s.replace(',', '.')) || 0
+  const cibles = fiches.filter((f) => {
+    const d = dernier.get(norm(`${f.nom} ${f.prenom}`)) ?? ''
+    if (!d || d >= p.data.avant) return false
+    if ((f.images ?? []).length || f.agressif || nombre(f.dus) > nombre(f.paye)) return false
+    if (f.visites.some((v) => (v.produits ?? []).length)) return false
+    return true
+  })
+  if (p.data.confirmer && cibles.length) await Fiche.deleteMany({ _id: { $in: cibles.map((f) => f._id) } })
+  if (p.data.confirmer) cache = null
+  res.json({ nombre: cibles.length, supprimees: p.data.confirmer, exemples: cibles.slice(0, 5).map((f) => `${f.nom} ${f.prenom} · ${f.animal}`) })
+}

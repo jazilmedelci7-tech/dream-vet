@@ -145,6 +145,7 @@ export const api = {
   notifTest: () => request<{ ok: true }>("POST", "/notifications/test"),
   notifBackup: () => request<{ ok: true }>("POST", "/notifications/backup"),
   importer: (fiches: unknown[]) => request<{ crees: number; completes: number; inchangees: number; visitesAjoutees: number }>("POST", "/import", { fiches }),
+  nettoyer: (avant: string, confirmer: boolean) => request<{ nombre: number; supprimees: boolean; exemples: string[] }>("POST", "/import/nettoyer", { avant, confirmer }),
   notifOff: () => request<{ ok: true }>("DELETE", "/notifications"),
   backupStatus: () => request<{ last: string | null }>("GET", "/backup-status"),
   createRdv: (r: RdvInput) => request<{ ok: true }>("POST", "/rdv", r),

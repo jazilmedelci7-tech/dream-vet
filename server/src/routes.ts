@@ -13,7 +13,7 @@ import {
   startSession,
 } from "./auth.js";
 import { Admin, Fiche, ImageData, Mouvement, Produit, Rdv, Setting } from "./models.js";
-import { importerFiches } from "./importer.js";
+import { importerFiches, nettoyerAnciennes } from "./importer.js";
 import { pharmacie, synchroniserStock } from "./pharmacie.js";
 import {
   clearTelegram,
@@ -228,6 +228,7 @@ router.get("/fiches", async (req, res) => {
   res.json(fiches);
 });
 router.post("/import", importerFiches);
+router.post("/import/nettoyer", nettoyerAnciennes);
 router.get("/fiches/:id", async (req, res) => {
   if (!isId(req.params.id)) {
     res.status(404).json({ error: "Fiche introuvable" });
