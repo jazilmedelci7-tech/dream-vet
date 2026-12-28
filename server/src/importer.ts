@@ -10,6 +10,8 @@ const chiffres = (s: string) => s.replace(/\D/g, '')
 
 const lot = z.object({ fiches: z.array(ficheSchema).min(1).max(100) })
 
+let cache: { t: number; index: Map<string, Existante[]> } | null = null
+
 interface Existante {
   _id: unknown
   nom: string
@@ -36,13 +38,20 @@ export async function importerFiches(req: Request, res: Response): Promise<void>
     res.status(400).json({ error: p.error.issues[0]?.message ?? 'Fichier invalide' })
     return
   }
-  const existantes = (await Fiche.find().select('nom prenom animal telephone adresse espece race naissance ageAnimal visites.id visites.date visites.note').lean()) as unknown as Existante[]
-  const index = new Map<string, Existante[]>()
   const cle = (f: { nom: string; prenom: string; animal: string }) => `${norm(`${f.nom} ${f.prenom}`)}|${norm(f.animal)}`
-  for (const e of existantes) {
-    const k = cle(e)
-    index.set(k, [...(index.get(k) ?? []), e])
+  // L'index des fiches est gardé en mémoire pendant un import (lots successifs) : on ne relit pas toute la base à chaque lot.
+  if (!cache || Date.now() - cache.t > 60_000) {
+    const existantes = (await Fiche.find().select('nom prenom animal telephone adresse espece race naissance ageAnimal visites.id visites.date visites.note').lean()) as unknown as Existante[]
+    const idx = new Map<string, Existante[]>()
+    for (const e of existantes) {
+      const k = cle(e)
+      idx.set(k, [...(idx.get(k) ?? []), e])
+    }
+    cache = { t: Date.now(), index: idx }
   }
+  cache.t = Date.now()
+  const index = cache.index
+  const ops: Parameters<typeof Fiche.bulkWrite>[0] = []
   let crees = 0, completes = 0, visitesAjoutees = 0, inchangees = 0
   const aCreer: (typeof p.data.fiches)[number][] = []
   const nouvelles = new Map<string, (typeof p.data.fiches)[number][]>()
@@ -58,7 +67,7 @@ export async function importerFiches(req: Request, res: Response): Promise<void>
       const set: Record<string, string> = {}
       for (const c of ['telephone', 'adresse', 'espece', 'race', 'naissance', 'ageAnimal'] as const) if (!ex[c] && f[c]) set[c] = f[c]
       if (!manquantes.length && !Object.keys(set).length) { inchangees++; continue }
-      await Fiche.updateOne({ _id: ex._id }, { ...(Object.keys(set).length ? { $set: set } : {}), ...(manquantes.length ? { $push: { visites: { $each: manquantes } } } : {}) })
+      ops.push({ updateOne: { filter: { _id: ex._id }, update: { ...(Object.keys(set).length ? { $set: set } : {}), ...(manquantes.length ? { $push: { visites: { $each: manquantes } } } : {}) } } } as never)
       for (const v of manquantes) ex.visites.push({ id: v.id, date: v.date, note: v.note })
       Object.assign(ex, set)
       completes++
@@ -78,8 +87,13 @@ export async function importerFiches(req: Request, res: Response): Promise<void>
     nouvelles.set(k, [...(nouvelles.get(k) ?? []), f])
     aCreer.push(f)
   }
+  if (ops.length) await Fiche.bulkWrite(ops, { ordered: false })
   if (aCreer.length) {
-    await Fiche.insertMany(aCreer)
+    const docs = await Fiche.insertMany(aCreer)
+    for (const d of docs) {
+      const k = cle(d)
+      index.set(k, [...(index.get(k) ?? []), { _id: d._id, nom: d.nom, prenom: d.prenom, animal: d.animal, telephone: d.telephone, adresse: d.adresse, espece: d.espece, race: d.race, naissance: d.naissance, ageAnimal: d.ageAnimal, visites: d.visites.map((v) => ({ id: v.id, date: v.date, note: v.note })) }])
+    }
     crees = aCreer.length
     visitesAjoutees += aCreer.reduce((n, f) => n + f.visites.length, 0)
   }

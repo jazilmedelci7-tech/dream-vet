@@ -18,7 +18,7 @@ export const especes: Espece[] = [
       'Bulldog français', 'Bulldog anglais', 'Cocker', 'Beagle', 'Teckel', 'Jack Russell', 'Caniche', 'Bichon maltais', 'Bichon frisé',
       'Chihuahua', 'Yorkshire', 'Shih tzu', 'Pékinois', 'Cavalier King Charles', 'Spitz / Loulou de Poméranie', 'Setter', 'Sloughi', 'Aïdi (Berger de l\'Atlas)', 'Croisé',
     ],
-    vaccins: ['CHPPi', 'Leptospirose', 'Rage', 'Leishmaniose'],
+    vaccins: ['CHPPi', 'Parvo', 'Leptospirose', 'Rage', 'Leishmaniose'],
     robes: [
       'Noir', 'Blanc', 'Marron / chocolat', 'Fauve', 'Sable', 'Crème', 'Gris / bleu', 'Rouge / roux', 'Bringé (tigré)',
       'Noir et feu', 'Noir et blanc', 'Marron et blanc', 'Tricolore', 'Merle', 'Tacheté', 'Autre',

@@ -101,7 +101,6 @@ function FicheForm({ isNew, initial, initialEdit, initialCreated }: { isNew: boo
         <h1 className="text-2xl font-extrabold md:text-3xl">{isNew ? 'Nouvelle fiche' : `${f.nom} ${f.prenom} · ${f.animal}`}</h1>
         <div className="flex flex-wrap gap-2.5">
           {!isNew && <button type="button" className="btn btn-danger" onClick={() => setAsk(true)}>Supprimer</button>}
-          <Link to={isNew ? '/admin' : `/admin/fiches/${f.id}`} className="btn btn-ghost">Annuler</Link><button className="btn btn-primary disabled:opacity-60" disabled={saving}>{saving ? 'Enregistrement…' : 'Enregistrer'}</button>
         </div>
       </div>
 
@@ -208,6 +207,12 @@ function FicheForm({ isNew, initial, initialEdit, initialCreated }: { isNew: boo
       <datalist id="dl-motifs">{[...motifs, ...motifsMore].map((o) => <option key={o} value={o} />)}</datalist>
       <datalist id="dl-meds">{[...medicamentsOptions, ...medicamentsMore].map((o) => <option key={o} value={o} />)}</datalist>
       <datalist id="dl-ant">{[...antecedentsOptions, ...antecedentsMore].map((o) => <option key={o} value={o} />)}</datalist>
+
+      {/* Barre toujours visible en bas de l'écran : pas besoin de remonter pour enregistrer */}
+      <div className="sticky bottom-0 z-30 -mx-4 mt-8 flex flex-wrap items-center justify-end gap-3 border-t border-brand-line bg-white/95 px-4 py-3 shadow-[0_-6px_20px_rgba(0,0,0,.08)] backdrop-blur md:-mx-0 md:rounded-2xl md:border">
+        <Link to={isNew ? '/admin' : `/admin/fiches/${f.id}`} className="btn btn-ghost">Annuler</Link>
+        <button className="btn btn-primary min-w-[10rem] disabled:opacity-60" disabled={saving}>{saving ? 'Enregistrement…' : 'Enregistrer'}</button>
+      </div>
 
       <Confirm open={ask} title="Supprimer cette fiche ?" text={`La fiche de ${f.nom} ${f.prenom} (${f.animal}) sera définitivement supprimée.`}
         onCancel={() => setAsk(false)} onConfirm={remove} />

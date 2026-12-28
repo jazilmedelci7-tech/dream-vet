@@ -8,6 +8,7 @@ const vide: ProduitInput = { type: 'Médicament', nom: '', protege: '', especes:
 const unites = ['unité', 'dose', 'flacon', 'boîte', 'comprimé', 'ampoule', 'tube', 'ml']
 const vaccinsCourants: ProduitInput[] = [
   { ...vide, type: 'Vaccin', nom: 'Vaccin CHPPi', protege: 'CHPPi', especes: 'Chien', unite: 'dose', seuil: 5 },
+  { ...vide, type: 'Vaccin', nom: 'Vaccin Parvo', protege: 'Parvo', especes: 'Chien', unite: 'dose', seuil: 5 },
   { ...vide, type: 'Vaccin', nom: 'Vaccin Leptospirose', protege: 'Leptospirose', especes: 'Chien', unite: 'dose', seuil: 5 },
   { ...vide, type: 'Vaccin', nom: 'Vaccin Rage (chien)', protege: 'Rage', especes: 'Chien', unite: 'dose', seuil: 5 },
   { ...vide, type: 'Vaccin', nom: 'Vaccin Leishmaniose', protege: 'Leishmaniose', especes: 'Chien', unite: 'dose', seuil: 5 },
@@ -52,7 +53,7 @@ function ProduitForm({ initial, onSave, onClose }: { initial: ProduitInput; onSa
       <div><label className="label" htmlFor="pr-prix">Prix de vente (DA, facultatif)</label><input id="pr-prix" className="input" inputMode="decimal" value={prix} onChange={(e) => setPrix(e.target.value)} /></div>
       <div className="sm:col-span-2"><label className="label" htmlFor="pr-note">Remarque (facultatif)</label><textarea id="pr-note" rows={2} maxLength={500} className="input" value={p.note} onChange={set('note')} /></div>
       {err && <p role="alert" className="font-bold text-red-700 sm:col-span-2">{err}</p>}
-      <div className="flex gap-3 sm:col-span-2"><button className="btn btn-primary disabled:opacity-60" disabled={busy}>{busy ? 'Enregistrement…' : 'Enregistrer'}</button><button type="button" className="btn btn-ghost" onClick={onClose}>Annuler</button></div>
+      <div className="sticky bottom-0 -mx-1 flex gap-3 bg-white px-1 py-3 sm:col-span-2"><button className="btn btn-primary disabled:opacity-60" disabled={busy}>{busy ? 'Enregistrement…' : 'Enregistrer'}</button><button type="button" className="btn btn-ghost" onClick={onClose}>Annuler</button></div>
     </form>
   )
 }
@@ -159,7 +160,7 @@ export default function Pharmacie() {
 
           {!list.some((p) => p.type === 'Vaccin') && (
             <div className="card mb-6 flex flex-wrap items-center justify-between gap-3">
-              <p className="max-w-xl text-sm">Pour commencer vite : ajoute les vaccins courants (chiens : CHPPi, leptospirose, rage, leishmaniose · chats : CRP, rage). Ils sont créés avec un stock de 0, tu indiques ensuite les quantités.</p>
+              <p className="max-w-xl text-sm">Pour commencer vite : ajoute les vaccins courants (chiens : CHPPi, parvo, leptospirose, rage, leishmaniose · chats : CRP, rage). Ils sont créés avec un stock de 0, tu indiques ensuite les quantités.</p>
               <button className="btn btn-ghost disabled:opacity-60" disabled={busy} onClick={() => void ajouterVaccins()}>{busy ? 'Ajout…' : 'Ajouter les vaccins courants'}</button>
             </div>
           )}

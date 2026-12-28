@@ -12,6 +12,7 @@ export default function Dashboard() {
   const { fiches, rdvs, loading, error, reload, deleteFiche } = useStore();
   const toast = useToast();
   const [q, setQ] = useState("");
+  const [max, setMax] = useState(100); // on n'affiche que 100 fiches à la fois (la liste peut en contenir des milliers)
   const [esp, setEsp] = useState("");
   const [del, setDel] = useState<string | null>(null);
   const [onlyRappels, setOnlyRappels] = useState(false);
@@ -132,7 +133,7 @@ export default function Dashboard() {
               className="input"
               placeholder="Client, animal, n° de puce ou de tatouage"
               value={q}
-              onChange={(e) => setQ(e.target.value)}
+              onChange={(e) => { setQ(e.target.value); setMax(100); }}
             />
           </div>
           <div>
@@ -161,7 +162,7 @@ export default function Dashboard() {
           <span className="w-[250px] text-right">Actions</span>
         </div>
         <ul>
-          {list.map((f) => (
+          {list.slice(0, max).map((f) => (
             <li
               key={f.id}
               className="grid gap-3 border-t border-brand-line px-4 py-3.5 transition-colors hover:bg-brand-light md:grid-cols-[1.3fr_1fr_.7fr_.9fr_1.5fr_auto] md:items-center"
@@ -239,6 +240,14 @@ export default function Dashboard() {
             </li>
           ))}
         </ul>
+        {list.length > max && (
+          <div className="border-t border-brand-line p-4 text-center">
+            <button type="button" className="btn btn-ghost" onClick={() => setMax(max + 200)}>
+              Afficher plus ({list.length - max} fiches de plus)
+            </button>
+            <p className="mt-2 text-sm text-brand-muted">Pour retrouver une fiche, écris son nom dans « Rechercher ».</p>
+          </div>
+        )}
         {list.length === 0 && (
           <p className="border-t border-brand-line p-6 text-center text-brand-muted">
             Aucune fiche trouvée.

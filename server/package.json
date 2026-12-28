@@ -15,7 +15,9 @@
     "notify-now": "tsx src/notifyNow.ts"
   },
   "dependencies": {
+    "@types/compression": "^1.8.1",
     "bcryptjs": "^3.0.3",
+    "compression": "^1.8.2",
     "cookie-parser": "^1.4.7",
     "dotenv": "^17.0.0",
     "express": "^5.1.0",

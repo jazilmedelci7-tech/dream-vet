@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import compression from 'compression'
 import cookieParser from 'cookie-parser'
 import express, { type NextFunction, type Request, type Response } from 'express'
 import helmet from 'helmet'
@@ -31,6 +32,7 @@ export function createApp() {
       },
     }),
   )
+  app.use(compression()) // les listes de fiches sont lourdes : on les compresse (environ 10 fois plus petites)
   app.use(express.json({ limit: '200kb' }))
   app.use(cookieParser())
 

@@ -40,7 +40,7 @@ const config: SiteConfig = {
     { title: 'Toilettage', icon: 'toilettage', text: 'Bain, brossage et coupe : votre animal est propre, à l\'aise et soigné par des mains qui le connaissent.', points: ['Bain et séchage', 'Brossage et coupe des poils', 'Coupe des griffes et nettoyage des oreilles'] },
     { title: 'Gardiennage', icon: 'gardiennage', text: 'Vous partez quelques jours ? Votre animal est gardé à la clinique.', points: ['Renseignez-vous sur les places disponibles', 'Précisez son alimentation et ses habitudes', 'Appelez-nous pour réserver'] },
     { title: 'Hospitalisation', icon: 'hospitalisation', text: 'Pour les animaux qui ont besoin de soins et de surveillance dans la durée.', points: ['Traitements et perfusions', 'Suivi médical par le vétérinaire', 'Nous restons en contact avec vous'] },
-    { title: 'Vaccination', icon: 'vaccin', text: 'Protégez votre animal avec les vaccins adaptés à son espèce et à son âge.', points: ['Chiens : CHPPi, leptospirose, rage, leishmaniose', 'Chats : CRP, rage', 'Carnet de rappels dans la fiche'] },
+    { title: 'Vaccination', icon: 'vaccin', text: 'Protégez votre animal avec les vaccins adaptés à son espèce et à son âge.', points: ['Chiens : CHPPi, parvo, leptospirose, rage, leishmaniose', 'Chats : CRP, rage', 'Carnet de rappels dans la fiche'] },
     { title: 'Bien-être animal', icon: 'bienetre', text: 'Alimentation, hygiène, parasites : les bons réflexes pour qu\'il vive longtemps en pleine forme.', points: ['Vermifuge et anti-puces', 'Conseils d\'alimentation', 'Questions de comportement'] },
   ],
   avis: [],
