@@ -310,6 +310,7 @@ function AdminShell() {
           <NavLink to="/admin/pharmacie" className={item}>Pharmacie{alertesPharma > 0 && <span className="ml-2 rounded-full bg-amber-400 px-2 py-0.5 text-xs font-bold text-brand-dark">{alertesPharma}</span>}</NavLink>
           <NavLink to="/admin/statistiques" className={item}>Statistiques</NavLink>
           <NavLink to="/admin/sauvegardes" className={item}>Sauvegardes</NavLink>
+          <NavLink to="/admin/importer" className={item}>Importer des fiches</NavLink>
         </nav>
         <div className="mt-4 rounded-2xl bg-white/10 p-3 text-sm md:mt-auto">
           <span className="mb-2 block text-[12px] opacity-80">Envoyer les messages par</span>

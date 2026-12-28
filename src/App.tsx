@@ -14,6 +14,7 @@ import Notifications from "./pages/admin/Notifications";
 import Pharmacie from "./pages/admin/Pharmacie";
 import Stats from "./pages/admin/Stats";
 import Sauvegardes from "./pages/admin/Sauvegardes";
+import Importer from "./pages/admin/Importer";
 
 export default function App() {
   return (
@@ -37,6 +38,7 @@ export default function App() {
           <Route path="pharmacie" element={<Pharmacie />} />
           <Route path="statistiques" element={<Stats />} />
           <Route path="sauvegardes" element={<Sauvegardes />} />
+          <Route path="importer" element={<Importer />} />
           <Route path="notifications" element={<Notifications />} />
           <Route path="mot-de-passe" element={<Password />} />
         </Route>

@@ -52,7 +52,7 @@ export default function Home() {
             <div className="absolute -inset-3 rotate-3 rounded-[2.5rem] bg-brand-accent/40" aria-hidden="true" />
             <div className="relative grid place-items-center rounded-[2.5rem] bg-brand-dark p-8 md:p-12">
               <Logo variant="wide" className="w-full animate-float drop-shadow-xl" />
-              <p className="mt-6 text-center font-display text-2xl text-white">Toujours à vos côtés</p>
+              <p className="mt-6 text-center font-display text-2xl text-white">Dr Debieb Amine</p>
             </div>
           </div>
         </div>

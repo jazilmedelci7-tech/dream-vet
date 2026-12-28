@@ -63,7 +63,7 @@ export async function rappelsProches(): Promise<RappelDu[]> {
   const today = localDay();
   const fiches = await Fiche.find()
     .select("nom prenom telephone animal visites")
-    .limit(5000);
+    .limit(20000);
   const out: RappelDu[] = [];
   for (const f of fiches) {
     for (const r of rappelsActifs(f.visites)) {

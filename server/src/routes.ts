@@ -13,6 +13,7 @@ import {
   startSession,
 } from "./auth.js";
 import { Admin, Fiche, ImageData, Mouvement, Produit, Rdv, Setting } from "./models.js";
+import { importerFiches } from "./importer.js";
 import { pharmacie, synchroniserStock } from "./pharmacie.js";
 import {
   clearTelegram,
@@ -223,9 +224,10 @@ router.get("/fiches", async (req, res) => {
     ];
   }
   if (espece) filter.espece = espece;
-  const fiches = await Fiche.find(filter).sort({ updatedAt: -1 }).limit(2000);
+  const fiches = await Fiche.find(filter).sort({ updatedAt: -1 }).limit(20000);
   res.json(fiches);
 });
+router.post("/import", importerFiches);
 router.get("/fiches/:id", async (req, res) => {
   if (!isId(req.params.id)) {
     res.status(404).json({ error: "Fiche introuvable" });
