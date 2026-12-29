@@ -13,13 +13,15 @@ export default function Importer() {
   const [fait, setFait] = useState(0)
   const [busy, setBusy] = useState(false)
   const [res, setRes] = useState<Resume | null>(null)
-  const [avant, setAvant] = useState('2024-01-01')
+  const [avant, setAvant] = useState('2025-01-01')
+  const [deces, setDeces] = useState(true)
+  const [errants, setErrants] = useState(true)
   const [net, setNet] = useState<{ nombre: number; exemples: string[]; fait: boolean } | null>(null)
   const [netErr, setNetErr] = useState('')
   const [netBusy, setNetBusy] = useState(false)
   const compter = async (confirmer: boolean) => {
     setNetBusy(true); setNetErr('')
-    try { const r = await api.nettoyer(avant, confirmer); setNet({ nombre: r.nombre, exemples: r.exemples, fait: r.supprimees }); if (confirmer) void reload() } catch (e) { setNetErr(errMsg(e)) } finally { setNetBusy(false) }
+    try { const r = await api.nettoyer(avant, deces, errants, confirmer); setNet({ nombre: r.nombre, exemples: r.exemples, fait: r.supprimees }); if (confirmer) void reload() } catch (e) { setNetErr(errMsg(e)) } finally { setNetBusy(false) }
   }
 
   const choisir = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -76,9 +78,11 @@ export default function Importer() {
       </div>
       <div className="card mt-8 grid gap-3">
         <h2 className="text-lg font-bold">Supprimer les anciennes fiches</h2>
-        <p className="text-sm text-brand-muted">Supprime les fiches des clients qui ne sont pas revenus depuis une date : aucune visite ni rappel après cette date. Les fiches avec radios, dette, animal agressif ou produits de la pharmacie sont toujours gardées.</p>
+        <p className="text-sm text-brand-muted">Supprime les fiches des clients qui ne sont pas revenus depuis une date (aucune visite ni rappel après cette date), et, si tu le coches, celles des animaux décédés ou errants. Les fiches avec radios, dette, animal agressif ou produits de la pharmacie sont toujours gardées.</p>
         <label className="label" htmlFor="avant">Clients sans visite depuis le</label>
         <input id="avant" type="date" className="input w-auto" value={avant} onChange={(e) => { setAvant(e.target.value); setNet(null) }} />
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={deces} onChange={(e) => { setDeces(e.target.checked); setNet(null) }} /> Supprimer aussi les animaux décédés (mention « mort » ou « euthanasie »)</label>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={errants} onChange={(e) => { setErrants(e.target.checked); setNet(null) }} /> Supprimer aussi les animaux errants</label>
         {netErr && <p role="alert" className="font-bold text-red-700">{netErr}</p>}
         <div className="flex flex-wrap gap-3">
           <button type="button" className="btn btn-ghost disabled:opacity-60" disabled={netBusy || !avant} onClick={() => void compter(false)}>Voir combien de fiches</button>

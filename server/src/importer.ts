@@ -117,7 +117,14 @@ export async function importerFiches(req: Request, res: Response): Promise<void>
   res.json({ crees, completes, inchangees, visitesAjoutees })
 }
 
-const nettoyage = z.object({ avant: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date invalide'), confirmer: z.boolean().default(false) })
+const nettoyage = z.object({
+  avant: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date invalide'),
+  deces: z.boolean().default(false),
+  errants: z.boolean().default(false),
+  confirmer: z.boolean().default(false),
+})
+const MORT = /euthan|\bmorte?\b|d[ée]c[ée]d|d[ée]c[èe]s/i
+const ERRANT = /err?ant/i
 
 /**
  * Supprime les fiches des clients qui ne sont pas revenus depuis une date (aucune visite, aucun rappel à venir après cette date).
@@ -136,13 +143,16 @@ export async function nettoyerAnciennes(req: Request, res: Response): Promise<vo
     return
   }
   const fiches = (await Fiche.find()
-    .select('nom prenom animal dus paye agressif images.id visites.date visites.rappel visites.rappels visites.produits.produitId')
+    .select('nom prenom animal race dus paye agressif images.id visites.date visites.note visites.rappel visites.rappels visites.produits.produitId')
     .lean()) as unknown as {
-    _id: unknown; nom: string; prenom: string; animal: string; dus: string; paye: string; agressif: boolean; images?: unknown[]
-    visites: { date: string; rappel?: string; rappels?: { date: string }[]; produits?: unknown[] }[]
+    _id: unknown; nom: string; prenom: string; animal: string; race?: string; dus: string; paye: string; agressif: boolean; images?: unknown[]
+    visites: { date: string; note?: string; rappel?: string; rappels?: { date: string }[]; produits?: unknown[] }[]
   }[]
+  const mort = (f: (typeof fiches)[number]) => f.visites.some((v) => MORT.test(v.note ?? ''))
+  const errant = (f: (typeof fiches)[number]) => ERRANT.test(`${f.animal} ${f.race ?? ''} ${f.nom} ${f.prenom}`)
   const dernier = new Map<string, string>()
   for (const f of fiches) {
+    if ((p.data.deces && mort(f)) || (p.data.errants && errant(f))) continue // ces fiches partent de toute façon : elles ne comptent pas comme « venu récemment »
     const k = norm(`${f.nom} ${f.prenom}`)
     let d = dernier.get(k) ?? ''
     for (const v of f.visites) {
@@ -155,7 +165,8 @@ export async function nettoyerAnciennes(req: Request, res: Response): Promise<vo
   const nombre = (s: string) => parseFloat(s.replace(',', '.')) || 0
   const cibles = fiches.filter((f) => {
     const d = dernier.get(norm(`${f.nom} ${f.prenom}`)) ?? ''
-    if (!d || d >= p.data.avant) return false
+    const voulue = (p.data.deces && mort(f)) || (p.data.errants && errant(f)) || (!!d && d < p.data.avant)
+    if (!voulue) return false
     if ((f.images ?? []).length || f.agressif || nombre(f.dus) > nombre(f.paye)) return false
     if (f.visites.some((v) => (v.produits ?? []).length)) return false
     return true
