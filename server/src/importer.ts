@@ -7,6 +7,17 @@ import { ficheSchema } from './validation.js'
 export const norm = (s: string) =>
   s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim()
 const chiffres = (s: string) => s.replace(/\D/g, '')
+/** Les numéros d'un champ téléphone (jusqu'à deux, séparés par « / »). */
+const numeros = (s: string) => s.split('/').map(chiffres).filter((x) => x.length >= 8)
+/** Même client si un des deux n'a pas de téléphone, ou s'ils ont au moins un numéro en commun. */
+const memeTel = (a: string, b: string) => {
+  const x = numeros(a), y = numeros(b)
+  return !x.length || !y.length || x.some((n) => y.includes(n))
+}
+/** Texte de note comparable : sans les intitulés du registre (Prix, Crédit…), qui ont changé d'une version à l'autre. */
+const noteComparable = (n: string) => norm(n).replace(/\b(PRIX NOTES DU REGISTRE|PRIX|NOTE|CREDIT|VENTE)\b/g, ' ').replace(/\s+/g, ' ').trim()
+/** Nom du client sans les chiffres égarés (un numéro collé au prénom ne change pas l'identité). */
+const nomClient = (nom: string, prenom: string) => norm(`${nom} ${prenom}`).split(' ').filter((t) => !/^\d+$/.test(t)).join(' ')
 
 const lot = z.object({ fiches: z.array(ficheSchema).min(1).max(100) })
 
@@ -38,7 +49,7 @@ export async function importerFiches(req: Request, res: Response): Promise<void>
     res.status(400).json({ error: p.error.issues[0]?.message ?? 'Fichier invalide' })
     return
   }
-  const cle = (f: { nom: string; prenom: string; animal: string }) => `${norm(`${f.nom} ${f.prenom}`)}|${norm(f.animal)}`
+  const cle = (f: { nom: string; prenom: string; animal: string }) => `${nomClient(f.nom, f.prenom)}|${norm(f.animal)}`
   // L'index des fiches est gardé en mémoire pendant un import (lots successifs) : on ne relit pas toute la base à chaque lot.
   if (!cache || Date.now() - cache.t > 60_000) {
     const existantes = (await Fiche.find().select('nom prenom animal telephone adresse espece race naissance ageAnimal visites.id visites.date visites.note').lean()) as unknown as Existante[]
@@ -57,15 +68,21 @@ export async function importerFiches(req: Request, res: Response): Promise<void>
   const nouvelles = new Map<string, (typeof p.data.fiches)[number][]>()
   for (const f of p.data.fiches) {
     const k = cle(f)
-    const tel = chiffres(f.telephone)
-    const meme = (g: { telephone: string }) => !tel || !chiffres(g.telephone) || chiffres(g.telephone) === tel
+    const meme = (g: { telephone: string }) => memeTel(g.telephone, f.telephone)
     const ex = (index.get(k) ?? []).find(meme)
     if (ex) {
       const connues = new Set(ex.visites.map((v) => v.id))
-      const signature = new Set(ex.visites.map((v) => `${v.date}|${v.note}`))
-      const manquantes = f.visites.filter((v) => !connues.has(v.id) && !signature.has(`${v.date}|${v.note}`))
+      const signature = new Set(ex.visites.map((v) => `${v.date}|${noteComparable(v.note)}`))
+      const manquantes = f.visites.filter((v) => !connues.has(v.id) && !signature.has(`${v.date}|${noteComparable(v.note)}`))
       const set: Record<string, string> = {}
-      for (const c of ['telephone', 'adresse', 'espece', 'race', 'naissance', 'ageAnimal'] as const) if (!ex[c] && f[c]) set[c] = f[c]
+      // Fiche jamais modifiée à la main (que des visites importées) : l'import peut corriger espèce, race, âge et prénom.
+      const intacte = ex.visites.every((v) => v.id.startsWith('imp-'))
+      for (const c of ['telephone', 'adresse', 'espece', 'race', 'naissance', 'ageAnimal'] as const) if ((!ex[c] || (intacte && c !== 'telephone')) && f[c] && f[c] !== ex[c]) set[c] = f[c]
+      if (intacte && /\d{3}/.test(ex.prenom) && !/\d{3}/.test(f.prenom)) set.prenom = f.prenom
+      // deuxième numéro de téléphone : on l'ajoute s'il manque (deux numéros au plus)
+      const tels = numeros(ex.telephone)
+      const plus = numeros(f.telephone).filter((n) => !tels.includes(n))
+      if (ex.telephone && plus.length && tels.length < 2) set.telephone = f.telephone
       if (!manquantes.length && !Object.keys(set).length) { inchangees++; continue }
       ops.push({ updateOne: { filter: { _id: ex._id }, update: { ...(Object.keys(set).length ? { $set: set } : {}), ...(manquantes.length ? { $push: { visites: { $each: manquantes } } } : {}) } } } as never)
       for (const v of manquantes) ex.visites.push({ id: v.id, date: v.date, note: v.note })
