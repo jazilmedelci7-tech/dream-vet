@@ -16,12 +16,13 @@ export default function Importer() {
   const [avant, setAvant] = useState('2025-01-01')
   const [deces, setDeces] = useState(true)
   const [errants, setErrants] = useState(true)
+  const [sansTel, setSansTel] = useState(true)
   const [net, setNet] = useState<{ nombre: number; exemples: string[]; fait: boolean } | null>(null)
   const [netErr, setNetErr] = useState('')
   const [netBusy, setNetBusy] = useState(false)
   const compter = async (confirmer: boolean) => {
     setNetBusy(true); setNetErr('')
-    try { const r = await api.nettoyer(avant, deces, errants, confirmer); setNet({ nombre: r.nombre, exemples: r.exemples, fait: r.supprimees }); if (confirmer) void reload() } catch (e) { setNetErr(errMsg(e)) } finally { setNetBusy(false) }
+    try { const r = await api.nettoyer(avant, deces, errants, sansTel, confirmer); setNet({ nombre: r.nombre, exemples: r.exemples, fait: r.supprimees }); if (confirmer) void reload() } catch (e) { setNetErr(errMsg(e)) } finally { setNetBusy(false) }
   }
 
   const choisir = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -83,6 +84,7 @@ export default function Importer() {
         <input id="avant" type="date" className="input w-auto" value={avant} onChange={(e) => { setAvant(e.target.value); setNet(null) }} />
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={deces} onChange={(e) => { setDeces(e.target.checked); setNet(null) }} /> Supprimer aussi les animaux décédés (mention « mort » ou « euthanasie »)</label>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={errants} onChange={(e) => { setErrants(e.target.checked); setNet(null) }} /> Supprimer aussi les animaux errants</label>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={sansTel} onChange={(e) => { setSansTel(e.target.checked); setNet(null) }} /> Supprimer aussi les fiches sans téléphone, avec une seule visite, de clients absents depuis plus de 6 mois</label>
         {netErr && <p role="alert" className="font-bold text-red-700">{netErr}</p>}
         <div className="flex flex-wrap gap-3">
           <button type="button" className="btn btn-ghost disabled:opacity-60" disabled={netBusy || !avant} onClick={() => void compter(false)}>Voir combien de fiches</button>

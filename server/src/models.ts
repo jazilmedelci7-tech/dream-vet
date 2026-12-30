@@ -1,3 +1,4 @@
+import { invaliderFiches } from './cacheFiches.js'
 import mongoose, { Schema } from 'mongoose'
 
 const toJSON = {
@@ -152,6 +153,10 @@ const mouvementSchema = new Schema(
 )
 mouvementSchema.index({ createdAt: -1 })
 
+// Toute modification de fiche vide la copie en mémoire de la liste (voir cacheFiches.ts)
+ficheSchema.post(['save', 'updateOne', 'updateMany', 'findOneAndUpdate', 'findOneAndDelete', 'deleteOne', 'deleteMany'], invaliderFiches)
+ficheSchema.post('insertMany', invaliderFiches)
+ficheSchema.post('bulkWrite', invaliderFiches)
 export const Fiche = mongoose.model('Fiche', ficheSchema)
 export const Produit = mongoose.model('Produit', produitSchema)
 export const Mouvement = mongoose.model('Mouvement', mouvementSchema)

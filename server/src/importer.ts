@@ -121,6 +121,7 @@ const nettoyage = z.object({
   avant: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date invalide'),
   deces: z.boolean().default(false),
   errants: z.boolean().default(false),
+  sansTel: z.boolean().default(false),
   confirmer: z.boolean().default(false),
 })
 const MORT = /euthan|\bmorte?\b|d[ée]c[ée]d|d[ée]c[èe]s/i
@@ -143,9 +144,9 @@ export async function nettoyerAnciennes(req: Request, res: Response): Promise<vo
     return
   }
   const fiches = (await Fiche.find()
-    .select('nom prenom animal race dus paye agressif images.id visites.date visites.note visites.rappel visites.rappels visites.produits.produitId')
+    .select('nom prenom animal race telephone dus paye agressif images.id visites.date visites.note visites.rappel visites.rappels visites.produits.produitId')
     .lean()) as unknown as {
-    _id: unknown; nom: string; prenom: string; animal: string; race?: string; dus: string; paye: string; agressif: boolean; images?: unknown[]
+    _id: unknown; nom: string; prenom: string; animal: string; race?: string; telephone?: string; dus: string; paye: string; agressif: boolean; images?: unknown[]
     visites: { date: string; note?: string; rappel?: string; rappels?: { date: string }[]; produits?: unknown[] }[]
   }[]
   const mort = (f: (typeof fiches)[number]) => f.visites.some((v) => MORT.test(v.note ?? ''))
@@ -162,10 +163,12 @@ export async function nettoyerAnciennes(req: Request, res: Response): Promise<vo
     }
     dernier.set(k, d)
   }
+  // fiche sans téléphone, une seule visite, client absent depuis plus de 6 mois : impossible à rappeler
+  const inutile = (f: (typeof fiches)[number], d: string) => !(f.telephone ?? '').trim() && f.visites.length === 1 && !!d && d < limite
   const nombre = (s: string) => parseFloat(s.replace(',', '.')) || 0
   const cibles = fiches.filter((f) => {
     const d = dernier.get(norm(`${f.nom} ${f.prenom}`)) ?? ''
-    const voulue = (p.data.deces && mort(f)) || (p.data.errants && errant(f)) || (!!d && d < p.data.avant)
+    const voulue = (p.data.deces && mort(f)) || (p.data.errants && errant(f)) || (!!d && d < p.data.avant) || (p.data.sansTel && inutile(f, d))
     if (!voulue) return false
     if ((f.images ?? []).length || f.agressif || nombre(f.dus) > nombre(f.paye)) return false
     if (f.visites.some((v) => (v.produits ?? []).length)) return false

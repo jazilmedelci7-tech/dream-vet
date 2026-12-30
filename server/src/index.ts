@@ -5,8 +5,10 @@ import cookieParser from 'cookie-parser'
 import express, { type NextFunction, type Request, type Response } from 'express'
 import helmet from 'helmet'
 import mongoose from 'mongoose'
+import { listeFiches } from './cacheFiches.js'
 import { loadSecret } from './auth.js'
 import { config } from './config.js'
+import { Fiche } from './models.js'
 import { startNotifier } from './notify.js'
 import { router } from './routes.js'
 
@@ -69,6 +71,7 @@ async function main() {
   await loadSecret()
   const app = createApp()
   // Express 5 appelle ce rappel aussi en cas d'erreur (port déjà utilisé, par exemple)
+  void Fiche.countDocuments().then(() => listeFiches(async () => JSON.stringify(await Fiche.find().sort({ updatedAt: -1 }).limit(20000)))).catch(() => undefined) // prépare la liste avant la première visite
   app.listen(config.port, (err?: Error) => {
     if (err) {
       console.error(err.message.includes('EADDRINUSE') ? `Le port ${config.port} est déjà utilisé. Ferme l'autre programme ou change PORT dans server/.env.` : err.message)

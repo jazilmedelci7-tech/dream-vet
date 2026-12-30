@@ -14,6 +14,7 @@ import {
 } from "./auth.js";
 import { Admin, Fiche, ImageData, Mouvement, Produit, Rdv, Setting } from "./models.js";
 import { importerFiches, nettoyerAnciennes } from "./importer.js";
+import { listeFiches } from "./cacheFiches.js";
 import { pharmacie, synchroniserStock } from "./pharmacie.js";
 import {
   clearTelegram,
@@ -224,8 +225,22 @@ router.get("/fiches", async (req, res) => {
     ];
   }
   if (espece) filter.espece = espece;
-  const fiches = await Fiche.find(filter).sort({ updatedAt: -1 }).limit(20000);
-  res.json(fiches);
+  const construire = async () => JSON.stringify(await Fiche.find(filter).sort({ updatedAt: -1 }).limit(20000));
+  if (q || espece) {
+    res.type("json").send(await construire());
+    return;
+  }
+  // Liste complète (celle de l'espace vétérinaire) : copie en mémoire, déjà compressée
+  const c = await listeFiches(construire);
+  res.set({ ETag: c.etag, "Cache-Control": "private, no-cache", Vary: "Accept-Encoding" });
+  if (req.headers["if-none-match"] === c.etag) {
+    res.status(304).end();
+    return;
+  }
+  res.type("json");
+  if (/\bgzip\b/.test(String(req.headers["accept-encoding"] ?? ""))) {
+    res.set("Content-Encoding", "gzip").send(c.gz);
+  } else res.send(c.json);
 });
 router.post("/import", importerFiches);
 router.post("/import/nettoyer", nettoyerAnciennes);
