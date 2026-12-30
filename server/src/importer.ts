@@ -139,9 +139,11 @@ export async function nettoyerAnciennes(req: Request, res: Response): Promise<vo
     res.status(400).json({ error: p.error.issues[0]?.message ?? 'Demande invalide' })
     return
   }
-  const limite = new Date(Date.now() - 180 * 86400000).toISOString().slice(0, 10)
+  const il_y_a_15_mois = new Date()
+  il_y_a_15_mois.setMonth(il_y_a_15_mois.getMonth() - 15)
+  const limite = il_y_a_15_mois.toISOString().slice(0, 10)
   if (p.data.avant > limite) {
-    res.status(400).json({ error: 'Par sécurité, on ne supprime que les clients absents depuis plus de 6 mois.' })
+    res.status(400).json({ error: 'Par sécurité, on ne supprime que les clients absents depuis plus de 15 mois.' })
     return
   }
   const fiches = (await Fiche.find()
@@ -164,7 +166,7 @@ export async function nettoyerAnciennes(req: Request, res: Response): Promise<vo
     }
     dernier.set(k, d)
   }
-  // fiche sans téléphone, une seule visite, client absent depuis plus de 6 mois : impossible à rappeler
+  // fiche sans téléphone, une seule visite, client absent depuis plus de 15 mois : impossible à rappeler
   const inutile = (f: (typeof fiches)[number], d: string) => !(f.telephone ?? '').trim() && f.visites.length === 1 && !!d && d < limite
   const nombre = (s: string) => parseFloat(s.replace(',', '.')) || 0
   const cibles = fiches.filter((f) => {
