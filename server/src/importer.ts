@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express'
 import { z } from 'zod'
+import { invaliderFiches } from './cacheFiches.js'
 import { Fiche } from './models.js'
 import { ficheSchema } from './validation.js'
 
@@ -175,6 +176,9 @@ export async function nettoyerAnciennes(req: Request, res: Response): Promise<vo
     return true
   })
   if (p.data.confirmer && cibles.length) await Fiche.deleteMany({ _id: { $in: cibles.map((f) => f._id) } })
-  if (p.data.confirmer) cache = null
+  if (p.data.confirmer) {
+    cache = null
+    invaliderFiches() // la liste en mémoire doit être refaite
+  }
   res.json({ nombre: cibles.length, supprimees: p.data.confirmer, exemples: cibles.slice(0, 5).map((f) => `${f.nom} ${f.prenom} · ${f.animal}`) })
 }
